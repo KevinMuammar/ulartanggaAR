@@ -2,73 +2,31 @@ package com.example.ulartanggaar.ui.screen
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.CenterFocusStrong
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Quiz
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import android.os.Handler
 import android.os.Looper
+import android.view.MotionEvent
 import com.example.ulartanggaar.audio.InstrumentSoundPlayer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ulartanggaar.ar.AugmentedImageDatabaseFactory
-import com.example.ulartanggaar.data.model.MusicInstrument
-import com.example.ulartanggaar.data.model.QuizQuestion
 import com.example.ulartanggaar.ui.viewmodel.ArScannerUiState
 import com.example.ulartanggaar.ui.viewmodel.ArScannerViewModel
 import com.google.ar.core.AugmentedImage
@@ -78,12 +36,14 @@ import com.google.ar.core.Session
 import com.google.ar.core.TrackingState
 import io.github.sceneview.ar.ARSceneView
 import io.github.sceneview.ar.arcore.getUpdatedAugmentedImages
+import io.github.sceneview.math.Rotation
 import io.github.sceneview.math.Position
 import io.github.sceneview.rememberEngine
 import io.github.sceneview.rememberEnvironment
 import io.github.sceneview.rememberEnvironmentLoader
 import io.github.sceneview.rememberModelInstance
 import io.github.sceneview.rememberModelLoader
+
 
 @Composable
 fun ArScannerScreen(
@@ -109,49 +69,37 @@ fun ArScannerScreen(
             rescanKey = rescanKey
         )
 
-        // Gradient overlay for better text readability
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(120.dp)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color.Black.copy(alpha = 0.4f), Color.Transparent)
-                    )
-                )
-        )
-
-        ScannerTopBar(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = statusBarPadding + 16.dp, start = 16.dp, end = 16.dp),
-            status = uiState.trackingStatus,
-            onBack = onBack,
-            onRescan = {
-                rescanKey++
-                viewModel.resetScanner()
+        // Modern HUD Overlay
+        Box(modifier = Modifier.fillMaxSize()) {
+            // Scanning Reticle
+            if (uiState.currentInstrument == null) {
+                ScanningReticle(modifier = Modifier.align(Alignment.Center))
             }
-        )
 
-        if (uiState.currentInstrument != null && !isQuizVisible) {
-            Row(
+            // Top Bar
+            ScannerTopBar(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = navBarPadding + 24.dp)
-                    .padding(horizontal = 24.dp)
-                    .fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom
-            ) {
-                PlaySoundButton(
-                    enabled = uiState.currentInstrument?.soundRawResId != null,
-                    onClick = {
+                    .align(Alignment.TopCenter)
+                    .padding(top = statusBarPadding + 16.dp, start = 16.dp, end = 16.dp),
+                status = uiState.trackingStatus,
+                onBack = onBack,
+                onRescan = {
+                    rescanKey++
+                    viewModel.resetScanner()
+                }
+            )
+
+            // Bottom Actions
+            if (uiState.currentInstrument != null && !isQuizVisible) {
+                ActionButtons(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = navBarPadding + 32.dp),
+                    hasSound = uiState.currentInstrument?.soundRawResId != null,
+                    onPlaySound = {
                         uiState.currentInstrument?.soundRawResId?.let { soundPlayer.play(it) }
-                    }
-                )
-                
-                QuizButton(
-                    onClick = { isQuizVisible = true }
+                    },
+                    onOpenQuiz = { isQuizVisible = true }
                 )
             }
         }
@@ -160,7 +108,7 @@ fun ArScannerScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.4f))
+                    .background(Color.Black.copy(alpha = 0.6f))
             ) {
                 QuizPanel(
                     modifier = Modifier
@@ -173,97 +121,89 @@ fun ArScannerScreen(
                 )
             }
         }
-
-        if (uiState.showOnboarding) {
-            OnboardingOverlay(onDismiss = viewModel::dismissOnboarding)
-        }
     }
 }
 
 @Composable
-private fun OnboardingOverlay(onDismiss: () -> Unit) {
+private fun ScanningReticle(modifier: Modifier = Modifier) {
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.85f)),
+        modifier = modifier
+            .size(260.dp)
+            .background(
+                Brush.radialGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                        Color.Transparent
+                    )
+                ),
+                RoundedCornerShape(36.dp)
+            )
+            .border(1.5.dp, Color.White.copy(alpha = 0.25f), RoundedCornerShape(36.dp)),
         contentAlignment = Alignment.Center
     ) {
-        Column(
+        Icon(
+            Icons.Rounded.CenterFocusStrong,
+            contentDescription = null,
+            tint = Color.White.copy(alpha = 0.5f),
+            modifier = Modifier.size(48.dp)
+        )
+        Text(
+            text = "Arahkan ke Marker",
+            color = Color.White.copy(alpha = 0.6f),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+@Composable
+private fun ActionButtons(
+    modifier: Modifier,
+    hasSound: Boolean,
+    onPlaySound: () -> Unit,
+    onOpenQuiz: () -> Unit
+) {
+    Row(
+        modifier = modifier
+            .padding(horizontal = 24.dp)
+            .fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(
+            onClick = onPlaySound,
+            enabled = hasSound,
             modifier = Modifier
-                .padding(32.dp)
-                .fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .size(56.dp)
+                .background(
+                    Color.White.copy(alpha = if (hasSound) 0.12f else 0.05f),
+                    CircleShape
+                )
         ) {
-            Surface(
-                modifier = Modifier.size(120.dp),
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
-                border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.Rounded.CenterFocusStrong,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(60.dp)
-                    )
-                }
-            }
-            
-            Spacer(modifier = Modifier.height(32.dp))
-            
-            Text(
-                text = "Tutorial Scanner AR",
-                style = MaterialTheme.typography.headlineMedium,
-                color = Color.White,
-                fontWeight = FontWeight.ExtraBold,
-                textAlign = TextAlign.Center
+            Icon(
+                Icons.Rounded.MusicNote,
+                contentDescription = "Putar suara",
+                modifier = Modifier.size(28.dp),
+                tint = Color.White.copy(alpha = if (hasSound) 0.85f else 0.3f)
             )
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            val tutorialSteps = listOf(
-                "🔍 Cari gambar alat musik di papan",
-                "📱 Arahkan kamera ke gambar tersebut",
-                "✨ Tunggu hingga model 3D muncul",
-                "🎵 Tekan tombol musik & kerjakan kuis"
-            )
-            
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                tutorialSteps.forEach { step ->
-                    Surface(
-                        color = Color.White.copy(alpha = 0.1f),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = step,
-                            modifier = Modifier.padding(16.dp),
-                            color = Color.White,
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-                    }
-                }
-            }
-            
-            Spacer(modifier = Modifier.height(48.dp))
-            
-            Button(
-                onClick = onDismiss,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(64.dp),
-                shape = RoundedCornerShape(20.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
-                )
-            ) {
-                Text(
-                    "Saya Mengerti, Mulai!",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+        }
+
+        Button(
+            onClick = onOpenQuiz,
+            modifier = Modifier
+                .weight(1f)
+                .height(56.dp),
+            shape = RoundedCornerShape(28.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            ),
+            elevation = ButtonDefaults.buttonElevation(4.dp)
+        ) {
+            Icon(Icons.Rounded.Quiz, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(10.dp))
+            Text("Mulai Kuis", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
         }
     }
 }
@@ -294,9 +234,9 @@ private fun ArCameraContent(
 
     val sessionConfiguration = remember(uiState.instruments) {
         { session: Session, config: Config ->
-            config.focusMode = Config.FocusMode.FIXED
+            config.focusMode = Config.FocusMode.AUTO
             config.updateMode = Config.UpdateMode.LATEST_CAMERA_IMAGE
-            config.lightEstimationMode = Config.LightEstimationMode.DISABLED
+            config.lightEstimationMode = Config.LightEstimationMode.AMBIENT_INTENSITY
             config.planeFindingMode = Config.PlaneFindingMode.DISABLED
             config.augmentedImageDatabase = AugmentedImageDatabaseFactory.create(
                 context = context, session = session, instruments = uiState.instruments
@@ -312,20 +252,25 @@ private fun ArCameraContent(
         environment = environment,
         planeRenderer = false,
         sessionConfiguration = sessionConfiguration,
+        onTouchEvent = { event, _ ->
+            if (uiState.currentInstrument != null && event.actionMasked == MotionEvent.ACTION_MOVE) {
+                event.pointerCount <= 1
+            } else {
+                false
+            }
+        },
         onSessionUpdated = { session, frame ->
             frame.getUpdatedAugmentedImages().forEach { image ->
                 when (image.trackingState) {
                     TrackingState.TRACKING -> {
                         if (image.trackingMethod == AugmentedImage.TrackingMethod.FULL_TRACKING) {
                             onMarkerDetected(image.name)
-
                             val matchedInstrument = uiState.instruments.find { it.markerName == image.name }
                             if (matchedInstrument != null) {
                                 val anchor = image.createAnchor(image.centerPose)
-                                val id = matchedInstrument.id
                                 mainHandler.post {
-                                    if (!anchors.containsKey(id)) {
-                                        anchors[id] = anchor
+                                    if (!anchors.containsKey(matchedInstrument.id)) {
+                                        anchors[matchedInstrument.id] = anchor
                                     }
                                 }
                             }
@@ -342,31 +287,25 @@ private fun ArCameraContent(
     ) {
         val instrument = uiState.currentInstrument
         if (instrument != null) {
-            val anchor = anchors[instrument.id]
-            if (anchor != null) {
-                    AnchorNode(
-                        anchor = anchor,
-                        apply = {
-                            isPositionEditable = false
-                        }
-                    ) {
-                        rememberModelInstance(modelLoader, instrument.modelAssetPath)?.let { modelInstance ->
-                            ModelNode(
-                                modelInstance = modelInstance,
-                                scaleToUnits = 0.06f,
-                                position = Position(y = 0.05f),
-                                autoAnimate = false,
-                                isEditable = true,
-                                apply = {
-                                    isTouchable = true
-                                    isPositionEditable = false
-                                    isScaleEditable = false
-                                    onMoveBegin = { _, _ -> false }
-                                    onScaleBegin = { _, _ -> false }
-                                }
-                            )
-                        }
+            anchors[instrument.id]?.let { anchor ->
+                AnchorNode(anchor = anchor) {
+                    rememberModelInstance(modelLoader, instrument.modelAssetPath)?.let { modelInstance ->
+                        ModelNode(
+                            modelInstance = modelInstance,
+                            scaleToUnits = 0.08f,
+                            position = Position(y = 0.02f),
+                            rotation = Rotation(y = 0f),
+                            autoAnimate = true,
+                            isEditable = true,
+                            apply = {
+                                isTouchable = true
+                                onMoveBegin = { _, _ -> false }
+                                isPositionEditable = false
+                                isScaleEditable = false
+                            }
+                        )
                     }
+                }
             }
         }
     }
@@ -382,45 +321,44 @@ private fun ScannerTopBar(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        color = Color.Black.copy(alpha = 0.6f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f))
+        color = Color(0xFF111514).copy(alpha = 0.82f),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
+        shadowElevation = 12.dp
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier.background(Color.White.copy(alpha = 0.1f), CircleShape)
-            ) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Kembali", tint = Color.White)
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, tint = Color.White.copy(alpha = 0.8f))
             }
             
-            Spacer(modifier = Modifier.width(12.dp))
-            
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f).padding(horizontal = 6.dp)) {
                 Text(
-                    text = "Status Scanner",
-                    color = Color.White.copy(alpha = 0.7f),
-                    style = MaterialTheme.typography.labelSmall
-                )
-                Text(
-                    text = status,
-                    color = Color.White,
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = "Pemindai AR",
+                    color = Color.White.copy(alpha = 0.9f),
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1
                 )
+                if (status.isNotEmpty()) {
+                    Text(
+                        status,
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1
+                    )
+                }
             }
 
             IconButton(onClick = onRescan) {
-                Icon(Icons.Rounded.Refresh, contentDescription = "Scan ulang", tint = Color.White)
+                Icon(Icons.Rounded.Refresh, contentDescription = null, tint = Color.White.copy(alpha = 0.8f))
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun QuizPanel(
     modifier: Modifier = Modifier,
@@ -428,188 +366,156 @@ private fun QuizPanel(
     onAnswer: (String) -> Unit,
     onClose: () -> Unit
 ) {
-    val instrument = uiState.currentInstrument
-    val question = uiState.currentQuestion
+    val instrument = uiState.currentInstrument ?: return
+    val question = uiState.currentQuestion ?: return
+    val showResult = uiState.selectedAnswer != null
 
     ElevatedCard(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
+        shape = RoundedCornerShape(28.dp),
+        colors = CardDefaults.elevatedCardColors(containerColor = Color(0xFF161A1B)),
         elevation = CardDefaults.elevatedCardElevation(defaultElevation = 16.dp)
     ) {
-        Column(modifier = Modifier.padding(24.dp)) {
-            if (instrument == null || question == null) {
-                Text(
-                    text = "Mencari Instrumen...",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.Center
-                )
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = instrument.name,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        AssistChip(
-                            onClick = {},
-                            label = { Text(instrument.origin) },
-                            colors = AssistChipDefaults.assistChipColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                labelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                            ),
-                            border = null
-                        )
-                    }
-                    IconButton(
-                        onClick = onClose,
-                        modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
-                    ) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Tutup")
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-                
-                Text(
-                    text = instrument.description,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
-                    lineHeight = 20.sp
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-                
+        Column(modifier = Modifier.padding(20.dp)) {
+            // Header
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.size(52.dp)
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
+                    Box(contentAlignment = Alignment.Center) {
                         Text(
-                            text = "Tantangan Quiz",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = question.question,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            instrument.name.take(1),
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
                 }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                question.options.forEach { option ->
-                    val isSelected = uiState.selectedAnswer == option
-                    val isCorrect = option == question.correctAnswer
-                    val backgroundColor = when {
-                        uiState.selectedAnswer == null -> MaterialTheme.colorScheme.surface
-                        isSelected && uiState.isAnswerCorrect == true -> Color(0xFFE8F5E9)
-                        isSelected && uiState.isAnswerCorrect == false -> Color(0xFFFFEBEE)
-                        isCorrect && uiState.selectedAnswer != null -> Color(0xFFE8F5E9)
-                        else -> MaterialTheme.colorScheme.surface
-                    }
-                    
-                    val borderColor = when {
-                        uiState.selectedAnswer == null -> MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
-                        isSelected && uiState.isAnswerCorrect == true -> Color(0xFF4CAF50)
-                        isSelected && uiState.isAnswerCorrect == false -> Color(0xFFF44336)
-                        isCorrect && uiState.selectedAnswer != null -> Color(0xFF4CAF50)
-                        else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
-                    }
-
-                    Surface(
-                        onClick = { if (uiState.selectedAnswer == null) onAnswer(option) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        color = backgroundColor,
-                        border = BorderStroke(1.dp, borderColor)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = option,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isSelected || (isCorrect && uiState.selectedAnswer != null)) 
-                                    Color.Black else MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                }
-
-                if (uiState.isAnswerCorrect != null) {
-                    Spacer(modifier = Modifier.height(12.dp))
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (uiState.isAnswerCorrect == true) "✨ Jawaban kamu tepat sekali!" else "💡 Kurang tepat. Jawaban yang benar adalah ${question.correctAnswer}",
-                        color = if (uiState.isAnswerCorrect == true) Color(0xFF2E7D32) else Color(0xFFC62828),
+                        instrument.name,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.fillMaxWidth(),
-                        textAlign = TextAlign.Center
+                        color = Color.White.copy(alpha = 0.92f)
+                    )
+                }
+                IconButton(onClick = onClose) {
+                    Icon(Icons.Rounded.Close, contentDescription = "Tutup", tint = Color.White.copy(alpha = 0.6f))
+                }
+            }
+
+            Spacer(Modifier.height(20.dp))
+
+            // Question card
+            Surface(
+                color = Color(0xFF202527),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Rounded.Quiz,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            "Kuis Budaya",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        question.question,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.White.copy(alpha = 0.9f),
+                        lineHeight = 22.sp
                     )
                 }
             }
-        }
-    }
-}
 
-@Composable
-private fun QuizButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
-    FloatingActionButton(
-        modifier = modifier,
-        onClick = onClick,
-        containerColor = MaterialTheme.colorScheme.primary,
-        shape = CircleShape,
-        elevation = FloatingActionButtonDefaults.elevation(8.dp)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 20.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(Icons.Rounded.Quiz, contentDescription = null)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("Buka Quiz", fontWeight = FontWeight.Bold)
-        }
-    }
-}
+            Spacer(Modifier.height(12.dp))
 
-@Composable
-private fun PlaySoundButton(enabled: Boolean, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        shape = CircleShape,
-        color = if (enabled) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.surfaceVariant,
-        shadowElevation = 6.dp
-    ) {
-        Box(
-            modifier = Modifier.size(56.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                Icons.Rounded.MusicNote,
-                contentDescription = "Mainkan suara",
-                tint = if (enabled) Color.White else Color.Gray,
-                modifier = Modifier.size(28.dp)
-            )
+            // Answer options
+            question.options.forEach { option ->
+                val isSelected = uiState.selectedAnswer == option
+                val isCorrectOption = option == question.correctAnswer
+
+                val bgColor: Color
+                val brdColor: Color
+                val txtColor: Color
+                val icon: (@Composable () -> Unit)?
+
+                when {
+                    !showResult -> {
+                        bgColor = Color(0xFF202527)
+                        brdColor = Color(0xFF2E3438)
+                        txtColor = Color.White.copy(alpha = 0.85f)
+                        icon = null
+                    }
+                    isSelected && uiState.isAnswerCorrect == true -> {
+                        bgColor = Color(0xFF0A3622)
+                        brdColor = Color(0xFF22C55E)
+                        txtColor = Color.White
+                        icon = { Icon(Icons.Rounded.CheckCircle, "Benar", tint = Color(0xFF4ADE80), modifier = Modifier.size(22.dp)) }
+                    }
+                    isSelected && uiState.isAnswerCorrect == false -> {
+                        bgColor = Color(0xFF3B1111)
+                        brdColor = Color(0xFFEF4444)
+                        txtColor = Color.White
+                        icon = { Icon(Icons.Rounded.Cancel, "Salah", tint = Color(0xFFF87171), modifier = Modifier.size(22.dp)) }
+                    }
+                    isCorrectOption -> {
+                        bgColor = Color(0xFF0A3622).copy(alpha = 0.6f)
+                        brdColor = Color(0xFF22C55E).copy(alpha = 0.5f)
+                        txtColor = Color.White.copy(alpha = 0.85f)
+                        icon = { Icon(Icons.Rounded.CheckCircle, "Jawaban", tint = Color(0xFF4ADE80).copy(alpha = 0.7f), modifier = Modifier.size(22.dp)) }
+                    }
+                    else -> {
+                        bgColor = Color(0xFF202527).copy(alpha = 0.4f)
+                        brdColor = Color(0xFF2E3438).copy(alpha = 0.3f)
+                        txtColor = Color.White.copy(alpha = 0.35f)
+                        icon = null
+                    }
+                }
+
+                Surface(
+                    onClick = { if (!showResult) onAnswer(option) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    color = bgColor,
+                    border = BorderStroke(if (showResult) 1.5.dp else 1.dp, brdColor)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            option,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = txtColor,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (icon != null) {
+                            Spacer(Modifier.width(8.dp))
+                            icon()
+                        }
+                    }
+                }
+            }
         }
     }
 }
